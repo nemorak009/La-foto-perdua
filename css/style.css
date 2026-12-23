@@ -1,0 +1,30 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #0a0b0f;
+  color: #e8e2cf;
+  font-family: monospace;
+  height: 100%;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 10px;
+}
+
+canvas {
+  image-rendering: pixelated;
+  border: 2px solid #3a3630;
+  max-width: 96vw;
+  height: auto;
+}
+
+.controls {
+  margin: 0;
+  font-size: 14px;
+  color: #9a917c;
+}
