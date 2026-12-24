@@ -28,6 +28,9 @@
   var DUR_PASO = 260;             // pasar página
   var DUR_LLUMS = 1200;           // luces del cine al terminar o saltar el vídeo (Chat 8)
   var DUR_GUARDIA_SOFA = 900;     // escena del sofá: lo que tarda en entrar y en irse (Chat 9)
+  var DUR_FINAL = 60000;       // ms: la cinemática final (petición de la usuaria: un minuto)
+  var DUR_MIRAR = 1300;   // ms que un objeto nuevo conserva la marca una vez a la vista
+  var DUR_AJUDA_FINAL = 4000;  // ms: «Prem E per continuar.», si se pulsa antes de que acabe
   var MIN_LECTURA = 300;          // una doble pulsación de E no cierra lo que acaba de abrir
   var VEL_MAPA = 420;             // px/s con una flecha mantenida
   var AREA_MAPA = { x: 50, y: 52, w: 860, h: 396 };
@@ -169,7 +172,9 @@
 
     // ---- Salida con la fotografía completa y cinemática final (Chat 6) ----
     // `final.js` deja `progreso.salidaFinal`; al abrir la capa se consume.
-    // Fases: 'cinematica' (confirmar o clic la lleva a 'opciones'),
+    // Fases: 'cinematica' (dura DUR_FINAL y la última imagen se queda hasta
+    // confirmar; antes de tiempo, la primera E solo enseña el aviso y la
+    // segunda la termina: así no se salta por accidente),
     // 'preguntar' (solo en salidas posteriores: «Sí» muestra la cinemática,
     // «Salta-la» va a 'opciones') y 'opciones' (hay que elegir una).
     // Esc en 'cinematica' o 'preguntar' salta a 'opciones'; en 'opciones' no
@@ -181,7 +186,7 @@
       ui.salida = {
         fase: datos.primera ? 'cinematica' : 'preguntar',
         foco: datos.primera ? 'continuar' : 'salta',   // «Salta-la» = el «No» seguro
-        t: 0
+        t: 0, ajuda: 0
       };
       ui.sobre = null;
       soltarTodo();
@@ -196,7 +201,13 @@
       audio.iniciarFinal();
       ui.salida.fase = 'cinematica';
       ui.salida.foco = 'continuar';
+      ui.salida.t = ui.salida.ajuda = 0;
       LPD.eventos.emitir('cinematica:final_mostrada', {});
+    }
+    function avanzarCinematica() {
+      var s = ui.salida;
+      if (s.t >= DUR_FINAL || s.ajuda > 0) pasarAOpciones();
+      else s.ajuda = DUR_AJUDA_FINAL;
     }
     function pasarAOpciones() {
       if (!ui.salida) return;
@@ -225,7 +236,7 @@
     function elementosSalida() {
       if (!ui.salida) return [];
       if (ui.salida.fase === 'cinematica') {
-        return [{ id: 'continuar', x: 0, y: 0, w: W, h: 540, foco: true, al: pasarAOpciones }];
+        return [{ id: 'continuar', x: 0, y: 0, w: W, h: 540, foco: true, al: avanzarCinematica }];
       }
       if (ui.salida.fase === 'preguntar') {
         return [
@@ -472,6 +483,7 @@
       var s = secciones[ui.carpeta.seccion];
       if (s.salir) s.salir(ui.carpeta.datos);
       soltarTodo();
+      anotarVistos();
     }
     function cerrarCarpeta() {
       salirSeccion(); ui.carpeta = null; ui.sobre = null;
@@ -485,6 +497,51 @@
       return recorrido.SECRETOS.filter(function (id) { return s[id]; });
     }
     function idsSecciones() { return ORDEN.filter(function (id) { return id !== 'secrets' || secretos().length; }); }
+
+    // ---- Objetos nuevos ----
+    // Lo recogido lleva una marca en su sección, en su pestaña y en el índice
+    // hasta que se mira: tras DUR_MIRAR a la vista se desvanece sola y se anota en
+    // `progreso.vistos`; salir antes de la sección también cuenta. De los
+    // documentos solo cuentan los de las páginas que se han abierto.
+    var CONTENIDO = {
+      walkman: function () { return ['walkman'].concat(audio.CASSETS.map(function (c) { return c.id; })).filter(hallado); },
+      documents: function () { return recorrido.DOCUMENTOS.filter(hallado); },
+      colleccionables: function () { return recorrido.COLECCIONABLES.filter(hallado); },
+      secrets: secretos,
+      fotografia: function () {   // una pieza ya colocada no es ninguna novedad
+        var c = (op.estado().progreso.fotografia || {}).colocadas || {};
+        return fotografia.PIEZAS.filter(function (id) { return hallado(id) && !c[id]; });
+      },
+      claus: function () { return Object.keys(textos.claus).filter(hallado); }
+    };
+    function esNuevo(id) { return !(op.estado().progreso.vistos || {})[id]; }
+    function nuevos(seccion) { return CONTENIDO[seccion] ? CONTENIDO[seccion]().filter(esNuevo) : []; }
+    function mirarNuevos(ms) {
+      var c = ui.carpeta;
+      var ids = nuevos(c.seccion);
+      if (!ids.length) return;
+      if (c.seccion === 'documents') {
+        var alaVista = secciones.documents.elementos(c.datos).map(function (e) { return e.doc; });
+        ids = ids.filter(function (id) { return alaVista.indexOf(id) >= 0; });
+      }
+      if (!c.mirados) c.mirados = {};
+      ids.forEach(function (id) { c.mirados[id] = (c.mirados[id] || 0) + ms; });
+      anotarVistos(DUR_MIRAR);
+    }
+    // De 1 a 0 en el último tramo, para que la marca no desaparezca de golpe.
+    function visibilidadNuevo(id) {
+      var t = ui.carpeta && ui.carpeta.mirados && ui.carpeta.mirados[id] || 0;
+      return Math.max(0, Math.min(1, (DUR_MIRAR - t) / 300));
+    }
+    function anotarVistos(minimo) {
+      var mirados = ui.carpeta.mirados || {};
+      var ids = Object.keys(mirados).filter(function (id) { return mirados[id] >= (minimo || 0); });
+      if (!ids.length) return;
+      var p = op.estado().progreso;
+      if (!p.vistos) p.vistos = {};
+      ids.forEach(function (id) { p.vistos[id] = true; delete mirados[id]; });
+      if (op.guardarPartida) op.guardarPartida();
+    }
 
     // Página que se ve pasar por encima del contenido nuevo.
     function animarPaso(dir) {
@@ -922,6 +979,9 @@
 
     // ---- Tiempo: avisos y animaciones, en tiempo real (también en pausa) ----
 
+    // Durante el minuto de la cinemática no se muestran avisos encima.
+    function enFinal() { return !!ui.salida && ui.salida.fase === 'cinematica' && ui.salida.t < DUR_FINAL; }
+
     function actualizar(dt) {
       var ms = dt * 1000;
       // Chat 8: el audio avanza en tiempo de interfaz (también en pausa);
@@ -934,15 +994,21 @@
       var c = ui.carpeta;
       if (ui.lectura) ui.lectura.t += ms;
       else ui.avisos.document = Math.max(0, ui.avisos.document - ms);   // espera si se lee otra cosa
-      if (ui.salida) ui.salida.t += ms;
+      if (ui.salida) {
+        ui.salida.t += ms;
+        ui.salida.ajuda = Math.max(0, ui.salida.ajuda - ms);
+      }
       actualizarEscena(ms);
-      var cola = ui.avisos.assoliments;
+      var cola = enFinal() ? [] : ui.avisos.assoliments;   // los avisos esperan a que acabe la cinemática
+      // El sonido de un secreto (cuac, Hornet) se oye entero antes de la campanita del logro.
+      if (cola.length && !cola[0].mostrat && op.estado().marcadorSo && !ui.carpeta) cola = [];
       if (cola.length && !cola[0].mostrat) {   // Chat 9: suena cuando aparece, no en la cola
         cola[0].mostrat = true;
         LPD.eventos.emitir('assoliment:avis', { id: cola[0].id });
       }
       if (cola.length && (cola[0].t += ms) >= DUR_ASSOLIMENT) cola.shift();
       if (!c) return;
+      mirarNuevos(ms);
       if (c.paso && (c.paso.t += ms) >= DUR_PASO) c.paso = null;
       if (secciones[c.seccion].actualizar) secciones[c.seccion].actualizar(c.datos, dt);
     }
@@ -985,6 +1051,7 @@
       elementos: function () { return capa() ? capa().elementos() : []; },
       elementosPrincipal: elementosPrincipal, elementosDialogo: elementosDialogo, elementosLectura: elementosLectura,
       elementosMapa: elementosMapa, pestanas: pestanas, enfocado: enfocado, hallado: hallado, secretos: secretos,
+      esNuevo: esNuevo, visibilidadNuevo: visibilidadNuevo, nuevos: nuevos, enFinal: enFinal,
       elementosSalida: elementosSalida, abrirSalidaFinal: abrirSalidaFinal,
       contenidoLectura: contenidoLectura, paginasDocumento: function (id) { return paginasDocumento(id, PAGINA); }
     };
@@ -992,7 +1059,7 @@
 
   LPD.interfaz = {
     crear: crear, AREA_MAPA: AREA_MAPA, DUR_AVISO_DOC: DUR_AVISO_DOC, DUR_ASSOLIMENT: DUR_ASSOLIMENT,
-    DUR_PASO: DUR_PASO, DUR_LLUMS: DUR_LLUMS, DUR_GUARDIA_SOFA: DUR_GUARDIA_SOFA, MIN_LECTURA: MIN_LECTURA
+    DUR_PASO: DUR_PASO, DUR_LLUMS: DUR_LLUMS, DUR_GUARDIA_SOFA: DUR_GUARDIA_SOFA, DUR_FINAL: DUR_FINAL, DUR_MIRAR: DUR_MIRAR, MIN_LECTURA: MIN_LECTURA
   };
   if (enNode) module.exports = LPD.interfaz;
 })(typeof window !== 'undefined' ? window : global);

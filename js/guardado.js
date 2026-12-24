@@ -40,6 +40,7 @@
     e.minijuegos = s.minijuegos || {};
     e.encuentrosPendientes = s.encuentrosPendientes || {};
     e.progreso = s.progreso || {};
+    asegurarVistos(e);
     // Chat 6: las piezas encajadas quedan fijadas; las no encajadas vuelven al
     // lateral (como al cerrar la sección) y `fotoCompleta` se resincroniza.
     if (fotografia) fotografia.devolverAlLateral(e);
@@ -47,6 +48,16 @@
     if (puestos) puestos.asegurar(e);
     // Cola, actual, cercano y mensajesEncolados nunca se restauran.
     return e;
+  }
+  // Partidas guardadas antes de que existiera la marca de «nuevo»: lo que ya
+  // tenían se da por visto, para no marcarlo todo de golpe.
+  function asegurarVistos(e) {
+    var v = e.progreso.vistos;
+    if (v && typeof v === 'object' && !Array.isArray(v)) return;
+    v = e.progreso.vistos = {};
+    [e.recogidos, e.progreso.secretos || {}].forEach(function (lista) {
+      Object.keys(lista).forEach(function (id) { if (lista[id]) v[id] = true; });
+    });
   }
   function guardarObjeto(storage, key, value) {
     try { storage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }

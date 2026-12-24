@@ -61,7 +61,7 @@
       recogidos: {},          // id -> true
       minijuegos: {},          // progreso parcial/completado por id
       encuentrosPendientes: {}, // encuentros todavía por resolver
-      progreso: {},            // datos de recorrido extensibles
+      progreso: { vistos: {} }, // datos de recorrido extensibles; `vistos`: objetos ya mirados en el menú
       avisos: { caminar: false, pensamiento: false, interactuar: false },
       cola: [],               // mensajes pendientes [{texto, restante, total}]
       actual: null,           // mensaje en pantalla {texto, restante, total}
@@ -189,6 +189,11 @@
 
     // Guardia (Chat 4): el tutorial, la captura y el escondite interceptan las entradas.
     entradas = guardia.filtrarEntradas(estado, entradas);
+    // Descansando en el sofá: A, D o E la levantan. Esa E no vuelve a sentarla.
+    if (estado.asseguda && (entradas.izq || entradas.der || entradas.e)) {
+      estado.asseguda = false;
+      entradas = { izq: entradas.izq, der: entradas.der, e: false };
+    }
 
     // Movimiento lateral A/D. Sin saltos ni plataformas (Chat 1).
     var mov = 0;

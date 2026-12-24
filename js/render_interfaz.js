@@ -111,6 +111,27 @@
     D.rect(ctx, ACENTO, 58, 89, 46, 3);
   }
 
+  // Objeto nuevo, aún sin mirar: punto rojo con un destello (sin texto). Con `n`,
+  // cuántos hay en esa sección.
+  function marcaNuevo(ctx, x, y, r, n) {
+    D.circulo(ctx, 'rgba(58, 30, 16, 0.3)', x + 0.8, y + 1.4, r + 1.6);
+    D.circulo(ctx, '#fffaf0', x, y, r + 1.6);
+    D.circulo(ctx, '#c5352a', x, y, r);
+    if (n) { letra(ctx, 14, '#fffaf0', 'bold'); centrar(ctx, String(n), x, y + 5); return; }
+    if (r < 6) return;
+    var k = r * 0.72;
+    var q = r * 0.2;
+    D.poligono(ctx, '#fffaf0', [x, y - k, x + q, y - q, x + k, y, x + q, y + q, x, y + k, x - q, y + q, x - k, y, x - q, y - q]);
+  }
+  // En la esquina superior derecha de `r`, si `id` es nuevo.
+  function siNuevo(ctx, interfaz, id, r) { if (interfaz.esNuevo(id)) marcaQueSeVa(ctx, interfaz, id, r.x + r.w - 3, r.y + 3, 9); }
+  function marcaQueSeVa(ctx, interfaz, id, x, y, r) {
+    var antes = ctx.globalAlpha;
+    ctx.globalAlpha = antes * interfaz.visibilidadNuevo(id);
+    marcaNuevo(ctx, x, y, r);
+    ctx.globalAlpha = antes;
+  }
+
   // ---- Secciones de la carpeta ----
 
   var SECCIONES = {};
@@ -125,6 +146,8 @@
       if (i === 1 || i === elems.length - 1) D.rect(ctx, HUECO, e.x, e.y - 1.5, e.w, 1);
       letra(ctx, 17, TINTA, e === foco ? 'bold' : '');
       ctx.fillText(e.texto, e.x + 30, e.y + 21);
+      var n = interfaz.nuevos(e.id).length;
+      if (n) marcaNuevo(ctx, e.x + e.w - 22, e.y + 15.5, 10, n);
     });
   };
 
@@ -159,6 +182,7 @@
         var p = { x: e.x + 14, y: e.y + 8, w: 52, h: 68 };
         if (!hallado) { interrogante(ctx, p, 30); return; }
         miniatura(ctx, p, e.doc);
+        siNuevo(ctx, interfaz, e.doc, p);
         letra(ctx, 15, TINTA, e.doc === d.abierto ? 'bold' : '');
         LPD.lectura.partir(textos.documents[e.doc].titol, 32).forEach(function (l, i, todas) {
           ctx.fillText(l, e.x + 84, e.y + 47 - (todas.length - 1) * 9 + i * 19);
@@ -169,6 +193,7 @@
       var hoja = { x: e.x + 62, y: e.y + 18, w: 176, h: 232 };
       if (!hallado) { interrogante(ctx, hoja, 84); return; }
       miniatura(ctx, hoja, e.doc);
+      siNuevo(ctx, interfaz, e.doc, hoja);
       letra(ctx, 16, TINTA, 'bold');
       centradas(ctx, textos.documents[e.doc].titol, 28, e.x + e.w / 2, e.y + 282, 21);
     });
@@ -188,6 +213,7 @@
       if (hallado) { D.rect(ctx, '#fbf5e2', e.x, e.y, e.w, e.h); borde(ctx, '#a89a72', 1, e); } else discontinuo(ctx, e);
       if (e === foco || e.id === d.ampliado) resalte(ctx, e);
       D.dibujar(ctx, e.id, e.x + e.w / 2, e.y + e.h / 2, 2.3, hallado ? null : HUECO);
+      if (hallado) siNuevo(ctx, interfaz, e.id, e);
     });
     if (!d.ampliado) return;
     var datos = textos.colleccionables[d.ampliado];
@@ -207,17 +233,18 @@
     D.dibujar(ctx, dibujo, 116, y + alto / 2 - 7, Math.min(2.2, (alto - 26) / 40));
     letra(ctx, 17, TINTA, 'bold');
     ctx.fillText(nombre, 176, y + alto / 2 - 1);
+    return { x: 58, y: y, w: 396, h: alto - 14 };
   }
 
   SECCIONES.secrets = function (ctx, interfaz) {
     cabecera(ctx, textos.menu.secrets);
-    interfaz.secretos().forEach(function (id, i) { fila(ctx, i, id, textos.secrets[id], 118); });
+    interfaz.secretos().forEach(function (id, i) { siNuevo(ctx, interfaz, id, fila(ctx, i, id, textos.secrets[id], 118)); });
   };
 
   SECCIONES.claus = function (ctx, interfaz) {
     cabecera(ctx, textos.menu.claus);
     var halladas = Object.keys(textos.claus).filter(interfaz.hallado);
-    halladas.forEach(function (id, i) { fila(ctx, i, id, textos.claus[id], 118); });
+    halladas.forEach(function (id, i) { siNuevo(ctx, interfaz, id, fila(ctx, i, id, textos.claus[id], 118)); });
     if (!halladas.length) { letra(ctx, 16, SUAVE); LPD.lectura.partir(textos.clausBuit, 40).forEach(function (l, i) { ctx.fillText(l, 58, 128 + i * 23); }); }
   };
 
@@ -230,6 +257,7 @@
   }
   SECCIONES.walkman = function (ctx, interfaz, d, elems, foco) {
     cabecera(ctx, textos.menu.walkman);
+    if (interfaz.hallado('walkman') && interfaz.esNuevo('walkman')) marcaQueSeVa(ctx, interfaz, 'walkman', 166, 74, 9);   // el aparato en sí
     var A = LPD.audio;
     A.CASSETS.forEach(function (c, i) {
       var e = elems.filter(function (x) { return x.cass === c.id; })[0];
@@ -237,6 +265,7 @@
       else interrogante(ctx, e, 34);
       if (d.abierto === c.id) D.rect(ctx, 'rgba(201, 138, 27, 0.2)', e.x, e.y, e.w, e.h);
       if (e === foco) resalte(ctx, e);
+      if (interfaz.hallado(c.id)) siNuevo(ctx, interfaz, c.id, e);
     });
     if (!d.abierto) return;
     var pos = A.posicio(d.abierto) || 0;
@@ -346,6 +375,7 @@
       piezaFoto(ctx, e.pieza, r);
       var sobre = interfaz.ui.sobre === e.id;
       borde(ctx, sobre ? FOCO : SUAVE, sobre ? 3 : 1.5, r);
+      siNuevo(ctx, interfaz, e.pieza, r);
     });
     if (F.recogidas(est).length && !est.progreso.fotoCompleta) {
       letra(ctx, 15, SUAVE);
@@ -457,6 +487,7 @@
         [p.x + 1, 45, p.x + 4, y, p.x + p.w - 4, y, p.x + p.w - 1, 45]);
       letra(ctx, 12, abierta ? TINTA : '#33270f', abierta ? 'bold' : '');
       centrar(ctx, p.texto, p.x + p.w / 2, 35);
+      if (interfaz.nuevos(p.seccion).length) marcaNuevo(ctx, p.x + p.w - 8, y + 2, 4.5);
     });
   }
 
@@ -662,42 +693,10 @@
     ls.forEach(function (l, i) { ctx.fillText(l, r.x + 74, r.y + 40 - (ls.length - 1) * 10 + i * 20); });
   }
 
-  // ---- Salida y cinemática final (Chat 6, concepto §4) ----
-  // De día, solo la habitación: la fotografía sobre el escritorio,
-  // los coleccionables recogidos en la estantería y, junto a la foto, el
-  // nombre que la identifica. Sin sprites: dibujos provisionales del Chat 5/10.
-  function escenaFinal(ctx, interfaz) {
-    D.rect(ctx, '#d9c9a2', 0, 0, W, H);
-    D.rect(ctx, '#cbb98e', 0, 0, W, 210);
-    D.rect(ctx, 'rgba(255, 248, 220, 0.55)', 70, 36, 220, 150);   // ventana de día
-    borde(ctx, '#a89a72', 2, { x: 70, y: 36, w: 220, h: 150 });
-    D.rect(ctx, '#8a6a44', 80, 205, 800, 8);                      // estantería
-    LPD.recorrido.COLECCIONABLES.filter(interfaz.hallado).forEach(function (id, i) {
-      D.dibujar(ctx, id, 250 + i * 115, 178, 1.7);
-    });
-    D.rect(ctx, '#7a5a38', 0, 432, W, H - 432);                   // escritorio
-    D.rect(ctx, '#95744a', 0, 432, W, 10);
-    var foto = { x: 386, y: 228, ancho: 188, alto: 235 };   // 4:5, como la foto
-    D.rect(ctx, '#4a3826', foto.x - 10, foto.y - 10, foto.ancho + 20, foto.alto + 30);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(foto.x, foto.y, foto.ancho, foto.alto);
-    ctx.clip();
-    dibujarFotografia(ctx, foto);
-    ctx.restore();
-    letra(ctx, 27, TINTA, 'bold');
-    centrar(ctx, textos.maeCemison, 726, 340);
-    letra(ctx, 16, TINTA);
-    var avisoW = ctx.measureText(textos.premEContinuar).width + 28;
-    D.rect(ctx, 'rgba(243, 235, 211, 0.92)', W / 2 - avisoW / 2, 492, avisoW, 32);
-    borde(ctx, SUAVE, 1, { x: W / 2 - avisoW / 2, y: 492, w: avisoW, h: 32 });
-    letra(ctx, 16, TINTA);
-    centrar(ctx, textos.premEContinuar, W / 2, 513);
-  }
-
+  // ---- Salida final (Chat 6, concepto §4); la cinemática está en render_final.js ----
   function salidaFinal(ctx, interfaz) {
     var salida = interfaz.ui.salida;
-    if (salida.fase === 'cinematica') { escenaFinal(ctx, interfaz); return; }
+    if (salida.fase === 'cinematica') { LPD.renderFinal.dibujar(ctx, interfaz); return; }
     velo(ctx, 0.62);
     var elems = interfaz.elementosSalida();
     var papelFinal = salida.fase === 'preguntar'
@@ -736,8 +735,8 @@
     // Tras el vídeo vuelven a encenderse las luces (concepto §7).
     if (ui.llums > 0) D.rect(ctx, 'rgba(6, 5, 8, ' + (ui.llums / LPD.interfaz.DUR_LLUMS).toFixed(3) + ')', 0, 0, W, H);
     if (ui.avisos.document > 0 && !ui.lectura) avisoDocumento(ctx, interfaz);
-    if (ui.avisos.assoliments.length) avisoLogro(ctx, ui.avisos.assoliments[0]);
+    if (ui.avisos.assoliments.length && ui.avisos.assoliments[0].mostrat && !interfaz.enFinal()) avisoLogro(ctx, ui.avisos.assoliments[0]);
   }
 
-  LPD.renderInterfaz = { dibujar: dibujar, secciones: SECCIONES };
+  LPD.renderInterfaz = { dibujar: dibujar, secciones: SECCIONES, dibujarFotografia: dibujarFotografia };
 })(typeof window !== 'undefined' ? window : global);

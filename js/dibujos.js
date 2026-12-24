@@ -53,6 +53,37 @@
     };
   }
 
+  // La figurita de Hornet: imagen y permiso aportados por la usuaria, sin fondo.
+  // `gir` la inclina sobre su peana al examinarla. Si la imagen no
+  // llega a cargarse, se ve el marcador neutro del Chat 9.
+  var IMG_HORNET = 'assets/objectes/hornet.png';
+  var imgHornet = null;
+  if (typeof global.Image === 'function') {
+    imgHornet = new global.Image();
+    imgHornet.src = (global.LPD_IMATGES && global.LPD_IMATGES[IMG_HORNET]) || IMG_HORNET;
+  }
+  function hornet(ctx, gir) {
+    if (!imgHornet || !imgHornet.complete || !imgHornet.naturalWidth) {
+      rect(ctx, '#8a8a9a', -10, 12, 20, 4);
+      rect(ctx, '#c9c9d8', -6, -8, 12, 20);
+      rect(ctx, '#a4a4b4', -9, -13, 18, 6);
+      return;
+    }
+    var h = 36;
+    var w = h * imgHornet.naturalWidth / imgHornet.naturalHeight;
+    rect(ctx, '#5a3d26', -10, 16.5, 20, 2.5);   // peana
+    rect(ctx, '#8a6540', -8.5, 14.6, 17, 2);
+    ctx.save();
+    ctx.translate(0, 15.2);
+    if (gir) ctx.rotate(gir);
+    var suau = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imgHornet, -w * 0.63, -h, w, h);   // 0,63: los pies, en el centro de la peana
+    ctx.imageSmoothingEnabled = suau;
+    ctx.restore();
+  }
+
   // c(color): el color, o el de la silueta si el objeto aún no se ha encontrado.
   var DIBUJOS = {
     col_xapa: function (ctx, c) {
@@ -126,12 +157,7 @@
       circulo(ctx, '#e9e2cc', 6.5, -0.5, 2.4);
       poligono(ctx, '#20242c', [-11, 13, -9, 8, 9, 8, 11, 13]);
     },
-    // Marcador neutro, como el de la sala: su aspecto es del Chat 9/10.
-    hornet: function (ctx) {
-      rect(ctx, '#8a8a9a', -10, 12, 20, 4);
-      rect(ctx, '#c9c9d8', -6, -8, 12, 20);
-      rect(ctx, '#a4a4b4', -9, -13, 18, 6);
-    },
+    hornet: function (ctx) { hornet(ctx, 0); },
     patito: function (ctx) {
       ctx.fillStyle = '#f2d14a';
       ctx.beginPath(); ctx.ellipse(-2, 8, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
@@ -220,5 +246,9 @@
     ctx.restore();
   }
 
-  LPD.dibujos = { dibujar: dibujar, estrella: estrella, poligono: poligono, circulo: circulo, rect: rect };
+  function dibujarHornet(ctx, x, y, escala, gir) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(escala, escala); hornet(ctx, gir); ctx.restore();
+  }
+
+  LPD.dibujos = { dibujar: dibujar, hornet: dibujarHornet, estrella: estrella, poligono: poligono, circulo: circulo, rect: rect };
 })(typeof window !== 'undefined' ? window : global);

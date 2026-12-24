@@ -498,10 +498,6 @@
         [[1150, 4, 1], [2050, 5, 0.7], [3100, 5, 0.3]].forEach(function (f) { o.connect(filtre('bandpass', f[0], f[1], guany(f[2] * 1.5, ronc))); });
         o.start(t); o.stop(t + 0.32);
       },
-      agujolin: function (t, a) {   // una aguja que corta el aire; sonido propio, no sacado de ningún juego
-        soroll(t, 0.17, 'bandpass', 1500, 7600, 2.2, 0.42, a, 0.07);
-        [[2637, 0.13], [3951, 0.08], [6644, 0.05]].forEach(function (p) { to(t + 0.13, 0.75, 'sine', p[0], p[0] * 0.997, p[1], a, 0.001); });
-      },
       assoliment: function (t, a) { [79, 84, 88].forEach(function (m, i) { campana(t + i * 0.085, m, 0.12, a); }); },
       // Algo se ha completado (un puesto o la fotografía)
       complet: function (t, a) { [67, 72, 76, 79].forEach(function (m, i) { campana(t + i * 0.1, m, 0.11, a); }); },
@@ -657,11 +653,32 @@
     return { veus: veus, rellotge: rellotge, actualizar: actualizar };
   }
 
+  // El sonido de Hornet: un archivo aportado por la usuaria, tal cual. Suena cada vez
+  // que se examina la figurita, con el volumen de los efectos.
+  var SO_HORNET = 'assets/so/hornet.mp3';
+  var NIVELL_HORNET = 0.6;   // el archivo viene más fuerte que el resto de efectos
+  function crearFigura() {
+    var v = { el: new global.Audio(), llest: false, falla: false };
+    avisarFalla(v, SO_HORNET);
+    carregar(v.el, SO_HORNET, function () { v.llest = true; });
+    return v;
+  }
+  function tocaFigura() {
+    if (!figura || !figura.llest || figura.falla) return;
+    figura.el.volume = Math.max(0, Math.min(1, volEfectes * NIVELL_HORNET));
+    figura.el.currentTime = 0;
+    var p = figura.el.play();
+    if (p && p.catch) p.catch(function () { /* interrumpido */ });
+  }
+
   // ---- Conexión con el juego ----
+
 
   var motor = null;
   var veus = null;
   var video = null;
+  var figura = null;
+  var volEfectes = 1;
   var avisat = false;
 
   function visible() { return !global.document || global.document.visibilityState !== 'hidden'; }
@@ -675,6 +692,7 @@
       veus = crearVeus(LPD.audio);
       LPD.audio.usarRellotge(veus.rellotge);
       video = crearVideo(LPD.audio);
+      figura = crearFigura();
       LPD.audio.usarRellotgeVideo(video.rellotge);
     }
   }
@@ -687,7 +705,7 @@
       if (visible()) motor.ctx.resume(); else motor.ctx.suspend();
     });
     var on = LPD.eventos.suscribir;
-    on('audio:efecte', function (d) { toca(d.id); });
+    on('audio:efecte', function (d) { if (d.id === 'agujolin') tocaFigura(); else toca(d.id); });
     on('audio:casset_reproduint', function (d) { if (!d.represa) toca('boto', { sec: true }); });
     on('audio:casset_pausat', function (d) { if (!d.motiu || d.motiu === 'reproductor') toca('boto', { sec: true }); });
     on('audio:casset_fi', function () { toca('boto', { sec: true }); });
@@ -784,6 +802,7 @@
     }
     if (!motor || motor.ctx.state !== 'running') return;
     var m = LPD.audio.musicaActual();
+    volEfectes = ajustes.volumen * ajustes.efectes;
     motor.volums(ajustes, m.volum === 'baix');
     motor.musica(musicaQueToca(estado, ui, m));
     motor.vent(alCarrer(estado, ui));
@@ -801,10 +820,10 @@
   }
 
   LPD.so = {
-    iniciar: iniciar, actualizar: actualizar, crearMotor: crearMotor, PECES: PECES,
+    iniciar: iniciar, actualizar: actualizar, crearMotor: crearMotor, PECES: PECES, SO_HORNET: SO_HORNET,
     imatgeVideo: function () { return video ? video.imatge() : null; },
     estat: function () {   // para pruebas y consola
-      return { context: motor ? motor.ctx.state : null, musica: motor ? motor.queSona() : null, motor: motor, veus: veus ? veus.veus : null, video: video ? video.estat : null };
+      return { context: motor ? motor.ctx.state : null, musica: motor ? motor.queSona() : null, motor: motor, veus: veus ? veus.veus : null, video: video ? video.estat : null, figura: figura };
     }
   };
   if (enNode) module.exports = LPD.so;

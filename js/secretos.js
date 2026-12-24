@@ -7,7 +7,8 @@
   //     {caricies}, 'gato:marxat' y 'escena:sofa' (la abre la interfaz);
   //   - persistente, dentro de `progreso` (el guardado sigue en v1):
   //     `secretos = { id: true }`, `gato = { caricies, marxat }`, `sofaVist`;
-  //   - transitorio (no se guarda): `estado.gatoAnim`, `estado.marcadorSo` y `estado.asseguda`.
+  //   - transitorio (no se guarda): `estado.gatoAnim`, `estado.marcadorSo` {id, sala, x, y, t, total}
+  //     y `estado.asseguda` (false, 'escena' o 'descans').
   // La puerta secreta y la sección «Secrets» ya leían `progreso.secretos`.
   var LPD = global.LPD = global.LPD || {};
   var enNode = typeof module !== 'undefined' && module.exports;
@@ -38,7 +39,8 @@
     if (recorrido.SECRETOS.indexOf(id) < 0) return;
     if (AMB_SO.indexOf(id) >= 0) {
       var o = estado.cercano;
-      estado.marcadorSo = { x: o ? o.x : estado.x, y: (o && o.y != null ? o.y : 400) - 100, t: DUR_MARCADOR };
+      var alt = id === 'hornet' ? 122 : 100;   // la figurita es más alta
+      estado.marcadorSo = { id: id, sala: estado.sala, x: o ? o.x : estado.x, y: (o && o.y != null ? o.y : 400) - alt, t: DUR_MARCADOR, total: DUR_MARCADOR };
     }
     var s = asegurar(estado).secretos;
     if (s[id]) return;
@@ -56,24 +58,25 @@
     if (g.marxat) emitir('gato:marxat', {});
   }
 
-  // Una sola vez por partida: queda anotado al empezar, así que recargar a
-  // mitad del diálogo no lo repite. Después, «E — Seure» no hace nada.
+  // El encuentro ocurre una sola vez por partida: queda anotado al empezar, así
+  // que recargar a mitad del diálogo no lo repite. Después, «E — Seure» solo la
+  // sienta; se levanta con A, D o E (logica.js).
   function sentarse(estado) {
-    if (estado.progreso.sofaVist) return;
-    estado.progreso.sofaVist = true;
     if (estado.cercano) estado.x = estado.cercano.x;
+    if (estado.progreso.sofaVist) { estado.asseguda = 'descans'; return; }
+    estado.progreso.sofaVist = true;
     estado.dir = -1;             // mirando a la puerta por la que entra el guardia
-    estado.asseguda = true;      // solo para el dibujo, mientras dura la escena
+    estado.asseguda = 'escena';
     emitir('escena:sofa', {});
   }
 
   // La llama logica.actualizar: en pausa las animaciones se paran.
   function actualizar(estado, dt) {
-    estado.asseguda = false;   // la escena pausa el juego: al volver, ya está de pie
+    if (estado.asseguda === 'escena') estado.asseguda = false;   // la escena pausa el juego: al volver, ya está de pie
     var a = estado.gatoAnim;
     if (a && (a.t += dt * 1000) >= (a.fase === 'fugida' ? DUR_FUGIDA : DUR_CARICIA)) estado.gatoAnim = null;
     var m = estado.marcadorSo;
-    if (m && (m.t -= dt * 1000) <= 0) estado.marcadorSo = null;
+    if (m && ((m.t -= dt * 1000) <= 0 || m.sala !== estado.sala)) estado.marcadorSo = null;
   }
 
   var ref = null;
@@ -82,6 +85,7 @@
     ref = estado;
     estado.gatoAnim = null;
     estado.marcadorSo = null;
+    estado.asseguda = false;
     asegurar(estado);
     if (vinculado) return;
     vinculado = true;

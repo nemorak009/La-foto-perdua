@@ -545,10 +545,15 @@
       ctx.fillStyle = '#d98a2a';
       ctx.fillRect(x + 6, y - 3, 8, 5);
     } else if (id === 'secreto_hornet') {
-      ctx.fillStyle = resalte ? '#e8e8f0' : '#c9c9d8';
-      ctx.fillRect(x - 7, y - 14, 14, 24);
-      ctx.fillStyle = '#8a8a9a';
-      ctx.fillRect(x - 10, y - 18, 20, 6);
+      // Hornet en su repisa; se mueve un momento al examinarla
+      var toca = estado && estado.marcadorSo && estado.marcadorSo.id === 'hornet' ? estado.marcadorSo : null;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.fillRect(x - 25, y + 21, 52, 4);
+      ctx.fillStyle = '#6b4a2f';
+      ctx.fillRect(x - 26, y + 16, 52, 5);
+      ctx.fillStyle = '#8a6540';
+      ctx.fillRect(x - 26, y + 16, 52, 1.5);
+      if (LPD.dibujos) LPD.dibujos.hornet(ctx, x, y - 10.6, 1.4, toca ? Math.sin((toca.total - toca.t) / 55) * 0.09 * toca.t / toca.total : 0);
     } else if (id === 'tablon') {
       ctx.fillStyle = '#6b5a3f';
       ctx.fillRect(x - 40, y - 30, 80, 60);
@@ -571,7 +576,8 @@
     if (resalte) {
       ctx.strokeStyle = 'rgba(240, 220, 150, 0.9)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(x - 20, y - 16, 40, 32);
+      if (id === 'secreto_hornet') ctx.strokeRect(x - 29, y - 45, 58, 70);
+      else ctx.strokeRect(x - 20, y - 16, 40, 32);
       ctx.lineWidth = 1;
     }
   }
@@ -632,7 +638,8 @@
     var x = estado.x;
     var alto = 52;
     var ancho = 26;
-    var py = SUELO - alto - (estado.asseguda ? 26 : 0);   // sentada en el sofá (Chat 9)
+    var asseguda = !!estado.asseguda;
+    var py = SUELO - alto - (asseguda ? 17 : 0);   // sentada en el sofá (Chat 9)
     var pierna = estado.moviendo ? Math.sin(tiempo / 90) * 6 : 0;
 
     ctx.save();
@@ -645,10 +652,19 @@
     
     // Piernas (placeholders; no es el sprite definitivo)
     ctx.fillStyle = '#2f3b52';
-    ctx.fillRect(x - 8 + pierna, py + 34, 7, 18);
-    ctx.strokeRect(x - 8 + pierna, py + 34, 7, 18);
-    ctx.fillRect(x + 1 - pierna, py + 34, 7, 18);
-    ctx.strokeRect(x + 1 - pierna, py + 34, 7, 18);
+    if (asseguda) {   // muslos hacia delante y pies en el suelo
+      [-11, 1].forEach(function (d) {
+        ctx.fillRect(x + d + 1.5, py + 44, 7, 22);
+        ctx.strokeRect(x + d + 1.5, py + 44, 7, 22);
+        ctx.fillRect(x + d, py + 35, 10, 11);
+        ctx.strokeRect(x + d, py + 35, 10, 11);
+      });
+    } else {
+      ctx.fillRect(x - 8 + pierna, py + 34, 7, 18);
+      ctx.strokeRect(x - 8 + pierna, py + 34, 7, 18);
+      ctx.fillRect(x + 1 - pierna, py + 34, 7, 18);
+      ctx.strokeRect(x + 1 - pierna, py + 34, 7, 18);
+    }
     
     // Cuerpo
     ctx.fillStyle = '#7a4f6b';
@@ -671,9 +687,15 @@
     ctx.fillRect(x + (estado.dir > 0 ? 3 : -5), py + 5, 3, 3);
   }
 
+  function dibujarMarcadorSo(ctx, m) {
+    ctx.fillStyle = 'rgba(14, 18, 28, 0.88)';
+    ctx.fillRect(m.x - 23, m.y - 18, 46, 36);
+    LPD.dibujos.dibujar(ctx, 'altaveu', m.x, m.y, 1.3);
+  }
+
   function dibujarPrompt(ctx, obj) {
     var x = obj.x;
-    var y = (obj.y != null ? obj.y : SUELO - 40) - 52;
+    var y = (obj.y != null ? obj.y : SUELO - 40) - (obj.id === 'secreto_hornet' ? 74 : 52);
     var texto = 'E — ' + LPD.logica.etiquetaDe(obj);
     ctx.font = 'bold 15px monospace';
     var tw = ctx.measureText(texto).width;
@@ -847,11 +869,7 @@
     LPD.renderGuardia.guardia(ctx, estado);
     gatoMarchandose(ctx, estado, salas);
     // Chat 9: aquí sonará el cuac o «el agujolín» (símbolo sin texto).
-    if (estado.marcadorSo && LPD.dibujos) {
-      ctx.fillStyle = 'rgba(14, 18, 28, 0.88)';
-      ctx.fillRect(estado.marcadorSo.x - 23, estado.marcadorSo.y - 18, 46, 36);
-      LPD.dibujos.dibujar(ctx, 'altaveu', estado.marcadorSo.x, estado.marcadorSo.y, 1.3);
-    }
+    if (estado.marcadorSo && LPD.dibujos) dibujarMarcadorSo(ctx, estado.marcadorSo);
 
     // Prompt de interacción (acción del objeto más cercano, en catalán)
     var fase = estado.encuentro && estado.encuentro.fase;
