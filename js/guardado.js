@@ -11,7 +11,10 @@
   var puestos = (typeof module !== 'undefined' && module.exports) ? require('./puestos.js') : LPD.puestos;
   var VOLUMENES = ['volumen', 'musica', 'efectes', 'veus'];   // de 0 a 1 (Chat 5)
   function copia(obj) { return JSON.parse(JSON.stringify(obj)); }
-  function valoresAjustes() { return { volumen: 1, musica: 1, efectes: 1, veus: 1, subtitols: true }; }
+  // `modo`: 'teclado' | 'tactil' | null. Null = encara no escollit: la pantalla
+  // de selecció del modo de control (adaptació mòbil) s'obre una vegada abans
+  // de començar. Quan s'ha escollit, es guarda amb la resta d'ajustos.
+  function valoresAjustes() { return { volumen: 1, musica: 1, efectes: 1, veus: 1, subtitols: true, modo: null }; }
   function valoresLogros() { return {}; }
   function serializar(estado) {
     return { version: VERSION, estado: {
@@ -69,6 +72,7 @@
   function cargarAjustes(storage) {
     var a = cargarObjeto(storage, CLAVE_AJUSTES, valoresAjustes);
     VOLUMENES.forEach(function (k) { if (typeof a[k] !== 'number' || !(a[k] >= 0 && a[k] <= 1)) a[k] = 1; });
+    if (a.modo !== 'teclado' && a.modo !== 'tactil') a.modo = null;   // no escollit o valor antic
     return a;
   }
   // ¿Hay una partida que se pueda continuar? (pantalla principal, Chat 5)

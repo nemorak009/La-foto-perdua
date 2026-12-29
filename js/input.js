@@ -5,6 +5,8 @@
   //   En los menús (Chat 5): flechas o WASD, Enter o E, Esc, + / − y ratón.
   // Sin flechas ni WASD para caminar (el aviso aprobado enseña A/D).
   // Con la interfaz activa las teclas van solo a ella: el juego no las recibe.
+  // Adaptació mòbil (modo tàctil): los botones dibujados a la pantalla se
+  // traducen a las mismas acciones (izq/der/e/menu); el teclado no cambia.
   var LPD = global.LPD = global.LPD || {};
 
   var TECLAS_MENU = {
@@ -22,11 +24,13 @@
       var held = { izq: false, der: false };
       var ePendiente = false;
       var espai = false;   // barra espaiadora pulsada durante el vídeo (Chat 8)
+      var controles = {};  // Adaptació mòbil: { pointerId: accion } dels controls tàctils pulsats
 
       function soltar() {
         held.izq = false;
         held.der = false;
         ePendiente = false;
+        controles = {};
         if (interfaz) interfaz.soltarTodo();
       }
 
@@ -67,7 +71,12 @@
       // Si la pestaña pierde el foco, soltar todo (evita quedarse caminando).
       global.addEventListener('blur', soltar);
 
-      if (interfaz) escucharPuntero(canvas, interfaz);
+      // Adaptació mòbil: l'estat dels controls tàctils viu a `crear`; es passa
+      // perquè `escucharPuntero` és una funció del mòdul (fora de l'àmbit).
+      if (interfaz) escucharPuntero(canvas, interfaz, {
+        held: held, controles: controles,
+        ePendiente: function (v) { ePendiente = v; }
+      });
 
       return {
         izq: function () { return held.izq; },
@@ -78,7 +87,7 @@
     }
   };
 
-  function escucharPuntero(canvas, interfaz) {
+  function escucharPuntero(canvas, interfaz, st) {
     // De la ventana al canvas de 960×540, que puede verse más pequeño y tiene borde.
     function punto(ev) {
       var r = canvas.getBoundingClientRect();
@@ -90,15 +99,38 @@
     function cursor(p) { canvas.style.cursor = interfaz.mover(p.x, p.y) ? 'pointer' : 'default'; }
 
     canvas.addEventListener('pointermove', function (ev) { cursor(punto(ev)); });
+    // Adaptació mòbil: en modo tàctil, un toc sobre un control dibuixat a la
+    // pantalla s'equipara a la tecla corresponent (A / D / E / Tab). Si no hi
+    // ha control (o no es veuen: menús, vídeo, etc.), la entrada va a la
+    // interfaz de sempre.
+    function soltarControl(ev) {
+      var accion = st.controles[ev.pointerId];
+      if (!accion) return false;
+      delete st.controles[ev.pointerId];
+      if (accion === 'izq') st.held.izq = false;
+      else if (accion === 'der') st.held.der = false;
+      return true;
+    }
     canvas.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0) return;
       var p = punto(ev);
       canvas.setPointerCapture(ev.pointerId);   // para seguir arrastrando fuera del canvas
+      if (interfaz.esTactil && interfaz.esTactil()) {
+        var accion = interfaz.pulsarControl ? interfaz.pulsarControl(p.x, p.y) : null;
+        if (accion) {
+          st.controles[ev.pointerId] = accion;
+          if (accion === 'izq') st.held.izq = true;
+          else if (accion === 'der') st.held.der = true;
+          else if (accion === 'e') st.ePendiente(true);
+          else if (accion === 'menu') interfaz.accion('menu', false);
+          return;
+        }
+      }
       interfaz.pulsar(p.x, p.y);
       cursor(p);
     });
-    canvas.addEventListener('pointerup', function () { interfaz.alzar(); });
-    canvas.addEventListener('pointercancel', function () { interfaz.alzar(); });
+    canvas.addEventListener('pointerup', function (ev) { if (!soltarControl(ev)) interfaz.alzar(); });
+    canvas.addEventListener('pointercancel', function (ev) { if (!soltarControl(ev)) interfaz.alzar(); });
     canvas.addEventListener('wheel', function (ev) {
       var p = punto(ev);
       var px = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1);   // líneas o páginas → píxeles

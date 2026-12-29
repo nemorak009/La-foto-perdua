@@ -40,11 +40,14 @@
     { id: 'cass_solar', duracio: 43.1, arxiu: 'assets/so/cass_solar.mp3', estat: 'gravacio', font: 'StarTalk, «A Conversation with Dr. Mae Jemison» (concepto §17.3)' },
     { id: 'cass_secreta', duracio: 30.5, arxiu: 'assets/so/cass_secreta.mp3', estat: 'gravacio', font: 'NOVA, «Mae Jemison: 30 Seconds on When An Astronaut Visits Star Trek» (concepto §17.4)' }
   ];
-  // Vídeo del cine (concepto §7): entero, 2:25 = 145 s. La usuaria indica que tiene
-  // el permiso. `tapar`: al empezar sale un rótulo con el nombre completo, que solo
-  // debe verse en la cinemática final (concepto §4); render_cine.js lo cubre de negro
-  // entre esos segundos, desde esa altura hacia abajo. El archivo no está retocado.
-  var VIDEO = { id: 'video_cine', duracio: 145, arxiu: 'assets/video/cine.webm', estat: 'gravacio', tapar: { de: 3.8, a: 6.6, y: 300 }, font: 'NOVA, «Mae Jemison: I Wanted To Go Into Space» (concepto §7)' };
+  // Vídeo del cine (concepto §7): recortado a 55,9 s (pedido de la usuaria,
+  // 2026-12-24: un minuto o menos). El corte cae en la pausa natural tras
+  // «Vaig enviar la sol·licitud.», antes de que empiece la siguiente frase. La
+  // usuaria indica que tiene el permiso. `tapar`: al empezar sale un rótulo con
+  // el nombre completo, que solo debe verse en la cinemática final (concepto §4);
+  // render_cine.js lo cubre de negro entre esos segundos, desde esa altura hacia
+  // abajo. El archivo está recortado, no retocado.
+  var VIDEO = { id: 'video_cine', duracio: 55.9, arxiu: 'assets/video/cine.webm', estat: 'gravacio', tapar: { de: 3.8, a: 6.6, y: 300 }, font: 'NOVA, «Mae Jemison: I Wanted To Go Into Space» (concepto §7)' };
   // Una música sencilla por puesto, infantil y con toque antiguo (§1). Sin
   // archivo: `so.js` las toca nota a nota.
   var MUSICA_PUESTOS = {

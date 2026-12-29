@@ -69,26 +69,7 @@
       [43.3, 47.1, 'Vaig agafar el telèfon i vaig trucar al Centre Espacial Johnson.'],
       [47.3, 52.3, 'Vaig dir: «Voldria una sol·licitud per ser astronauta.»'],
       [52.6, 54.0, 'No van riure.'],
-      [54.1, 55.8, 'Vaig enviar la sol·licitud.'],
-      [55.9, 60.45, 'Potser sona una mica ingenu, però quan em vaig presentar al programa d’astronautes,'],
-      [60.5, 65.9, 'ni tan sols vaig pensar si seria la primera dona afroamericana a l’espai ni res d’això.'],
-      [66.0, 68.25, 'Ni m’ho vaig plantejar: volia anar a l’espai.'],
-      [68.3, 71.55, 'Tant me feia si abans que jo hi havien anat mil persones'],
-      [71.6, 74.6, 'o no hi havia anat ningú: hi volia anar.'],
-      [75.5, 83.2, 'Vaig pensar que era important endur-me a l’espai coses que representessin gent que a vegades no s’inclou.'],
-      [84.1, 88.8, 'Així que em vaig endur un pòster de Judith Jamison ballant «Cry».'],
-      [89.0, 94.0, 'També una estàtua bundu, de la societat de dones de l’Àfrica Occidental.'],
-      [94.2, 100.95, 'I una bandera de l’Alpha Kappa Alpha, la germandat de dones afroamericanes més antiga dels Estats Units,'],
-      [101.0, 103.75, 'perquè elles no hi havien estat incloses.'],
-      [103.8, 106.6, 'I vaig pensar que era important fer-ho.'],
-      [109.2, 115.1, 'Per a mi, va ser una experiència que em va fer sentir molt connectada amb l’univers.'],
-      [115.3, 121.1, 'Vaig sentir que jo formava part d’aquest univers tant com qualsevol estrella, com qualsevol cometa.'],
-      [121.2, 125.3, 'Em va ajudar a veure que ara mateix ja som a l’espai.'],
-      [125.4, 128.1, 'Aquesta Terra forma part d’aquell univers.'],
-      [128.2, 131.95, 'Aquella va ser la gran connexió. I llavors vaig mirar avall i vaig veure Chicago.'],
-      [132.0, 135.8, 'Vaig pensar en la nena que donava per fet que aniria a l’espai.'],
-      [136.0, 139.8, 'Què hauria pensat la nena que vaig ser, si m’hagués conegut?'],
-      [140.0, 142.4, 'Crec que li hauria encantat.']
+      [54.1, 55.8, 'Vaig enviar la sol·licitud.']
     ]
   };
 

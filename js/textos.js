@@ -167,9 +167,26 @@
     },
 
     // Configuración
-    ajustos: { volumen: 'Volum general', musica: 'Música', efectes: 'Efectes', veus: 'Veus', subtitols: 'Subtítols' },
+    ajustos: { volumen: 'Volum general', musica: 'Música', efectes: 'Efectes', veus: 'Veus', subtitols: 'Subtítols', modo: 'Mod de control' },
     activats: 'Activats',
     desactivats: 'Desactivats',
+
+    // Adaptació mòbil: elecció del modo de control abans de començar (una vegada,
+    // es desa la decisió). El comportament per teclat no canvia en escollir-lo.
+    modo: {
+      titol: 'En què jugues?',
+      subtitol: 'Escull com vols jugar. Es desa la teva elecció.',
+      teclat: 'Teclat',
+      teclatDesc: 'A / D per caminar, E per interactuar i Tab pel menú.',
+      tactil: 'Tàctil',
+      tactilDesc: 'Botons a la pantalla: caminar, interactuar i menú.',
+      okey: 'Prem Enter o toca un botó per confirmar.'
+    },
+    // Llegenda sota el canvas (index.html), segons el modo escelles.
+    controls: {
+      teclado: 'A / D — caminar · E — interactuar · Tab — menú',
+      tactil: 'Tàctil: botons a la pantalla (camina, interactua, menú)'
+    },
 
     // Fuentes: título y autoría copiados de las páginas que aportó la usuaria
     fontsBibliografia: 'Bibliografia',

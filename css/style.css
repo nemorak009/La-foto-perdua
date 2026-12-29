@@ -5,6 +5,11 @@ html, body {
   color: #e8e2cf;
   font-family: monospace;
   height: 100%;
+  /* Adaptació mòbil: sense gests accidentals (gestos sobre el canvas, zoom de doble toc) */
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 main {
@@ -21,6 +26,8 @@ canvas {
   border: 2px solid #3a3630;
   max-width: 96vw;
   height: auto;
+  /* Els controls tàctils i els arrastres del joc no poden fer desplaçar la pàgina */
+  touch-action: none;
 }
 
 .controls {

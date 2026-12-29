@@ -24,12 +24,14 @@
   var HUECO = '#cbbd97';   // siluetas y contornos de lo que falta
   var FOCO = '#c98a1b';
 
-  // Imágenes de los carteles (Drive de la usuaria).
+  // Imágenes de los carteles (Drive de la usuaria). En la versión de un solo
+  // HTML vienen incrustadas (LPD_IMATGES); en el sitio, desde la carpeta.
   var IMAGENES = {};
   ['cartel_estudis', 'cartel_tecnologia', 'cartel_energia', 'panel_nasa', 'panel_satelits', 'cartel_origens'].forEach(function (id) {
     IMAGENES[id] = new global.Image();
     var fileName = id === 'cartel_origens' ? 'cartel_origen' : id;
-    IMAGENES[id].src = 'assets/cartells/' + fileName + '.jpg';
+    var arxiu = 'assets/cartells/' + fileName + '.jpg';
+    IMAGENES[id].src = (global.LPD_IMATGES && global.LPD_IMATGES[arxiu]) || arxiu;
   });
 
   // ---- Piezas comunes ----
@@ -312,7 +314,10 @@
   // que llena entera, sin deformarse: si la proporción no coincide, se recorta lo que
   // sobra por igual a los dos lados. Si falta el archivo se ve un degradado.
   var imgPuzzle = new Image();
-  if (typeof window !== 'undefined') imgPuzzle.src = 'assets/cartells/imagen_puzzle.jpg';
+  if (typeof window !== 'undefined') {
+    var arxiuPuzzle = 'assets/cartells/imagen_puzzle.jpg';
+    imgPuzzle.src = (global.LPD_IMATGES && global.LPD_IMATGES[arxiuPuzzle]) || arxiuPuzzle;
+  }
 
   function dibujarFotografia(ctx, marco) {
     var x = marco.x, y = marco.y, w = marco.ancho, h = marco.alto;
@@ -715,11 +720,62 @@
     });
   }
 
+  // ---- Adaptació mòbil: selector de modo i controls a la pantalla ----
+
+  // Selector de modo de control (sobre la pantalla principal, una vegada).
+  function modo(ctx, interfaz) {
+    var m = interfaz.ui.modo;
+    var elems = interfaz.elementosModo();
+    var foco = interfaz.enfocado(m, elems);
+    velo(ctx, 0.8);
+    letra(ctx, 30, '#efe9d8', 'bold');
+    centrar(ctx, textos.modo.titol, W / 2, 148);
+    letra(ctx, 16, SUAVE);
+    centradas(ctx, textos.modo.subtitol, 52, W / 2, 180, 22);
+    elems.forEach(function (e) {
+      var vivo = e === foco || interfaz.ui.sobre === e.id;
+      D.rect(ctx, vivo ? '#e6cf97' : '#e9dfc0', e.x, e.y, e.w, e.h);
+      borde(ctx, vivo ? FOCO : SUAVE, vivo ? 3 : 1.5, e);
+      letra(ctx, 21, TINTA, 'bold');
+      centrar(ctx, e.texto, e.x + e.w / 2, e.y + e.h / 2 - 6);
+      letra(ctx, 12, SUAVE);
+      var desc = e.id === 'tactil' ? textos.modo.tactilDesc : textos.modo.teclatDesc;
+      LPD.lectura.equilibrar(desc, 28).forEach(function (l, i) {
+        centrar(ctx, l, e.x + e.w / 2, e.y + e.h - 22 + i * 17);
+      });
+    });
+    letra(ctx, 13, '#9a917c');
+    centrar(ctx, textos.modo.okey, W / 2, 472);
+  }
+
+  // Controls tàctils dibuixats a la pantalla (mode tàctil, a la partida).
+  function controlesTactil(ctx, interfaz) {
+    interfaz.CONTROLES.forEach(function (e) {
+      var sobre = interfaz.ui.sobreControl === e.id;
+      ctx.globalAlpha = 0.8;
+      D.rect(ctx, sobre ? '#e6cf97' : 'rgba(24, 20, 16, 0.82)', e.x, e.y, e.w, e.h);
+      ctx.globalAlpha = 1;
+      borde(ctx, sobre ? FOCO : 'rgba(240, 220, 150, 0.55)', sobre ? 3 : 2, e);
+      if (e.flecha) {
+        var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+        var punta = e.flecha > 0 ? 26 : -26, base = e.flecha > 0 ? -14 : 14;
+        D.poligono(ctx, '#efe9d8', [cx + punta, cy, cx + base, cy - 24, cx + base, cy + 24]);
+      } else {
+        letra(ctx, 19, '#efe9d8', 'bold');
+        centrar(ctx, e.texto, e.x + e.w / 2, e.y + e.h / 2 + 7);
+      }
+    });
+  }
+
   // ---- Todo junto, de abajo arriba ----
+
+  var ultimoInterfaz = null;   // para `controlsVisible()` (render.js desplaça el missatge)
 
   function dibujar(ctx, interfaz, tiempo) {
     var ui = interfaz.ui;
+    ultimoInterfaz = interfaz;
     if (ui.principal) LPD.renderPrincipal.dibujar(ctx, interfaz, tiempo);
+    if (ui.modo) modo(ctx, interfaz);   // Adaptació mòbil: selector sobre la principal
     if (ui.carpeta) { velo(ctx, 0.62); carpeta(ctx, interfaz, tiempo); }
     if (ui.lectura) { velo(ctx, 0.62); lecturaAbierta(ctx, interfaz); }
     if (ui.escena) escenaSofa(ctx, interfaz, tiempo);
@@ -736,7 +792,12 @@
     if (ui.llums > 0) D.rect(ctx, 'rgba(6, 5, 8, ' + (ui.llums / LPD.interfaz.DUR_LLUMS).toFixed(3) + ')', 0, 0, W, H);
     if (ui.avisos.document > 0 && !ui.lectura) avisoDocumento(ctx, interfaz);
     if (ui.avisos.assoliments.length && ui.avisos.assoliments[0].mostrat && !interfaz.enFinal()) avisoLogro(ctx, ui.avisos.assoliments[0]);
+    // Adaptació mòbil: controls tàctils, el més de dalt de tot (només a la partida).
+    if (interfaz.controlsVisible && interfaz.controlsVisible()) controlesTactil(ctx, interfaz);
   }
 
-  LPD.renderInterfaz = { dibujar: dibujar, secciones: SECCIONES, dibujarFotografia: dibujarFotografia };
+  LPD.renderInterfaz = {
+    dibujar: dibujar, secciones: SECCIONES, dibujarFotografia: dibujarFotografia,
+    controlsVisible: function () { return ultimoInterfaz && ultimoInterfaz.controlsVisible ? ultimoInterfaz.controlsVisible() : false; }
+  };
 })(typeof window !== 'undefined' ? window : global);

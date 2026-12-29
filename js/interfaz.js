@@ -69,6 +69,7 @@
   function crear(op) {
     var ui = {
       principal: null,   // { foco, hayPartida } fuera de la partida
+      modo: null,        // { foco } selector de modo de control (mòbil), abans de començar
       carpeta: null,     // { seccion, foco, datos, paso, soloAjustes }
       lectura: null,     // { tipo:'document'|'cartell'|'vista', id, pagina, t }
       salida: null,      // { fase:'cinematica'|'preguntar'|'opciones', foco, t } (Chat 6)
@@ -79,12 +80,84 @@
       dialogo: null,     // { texto, foco, al }
       fin: null,         // { foco } mientras se ve «Ja pots tancar aquesta pestanya.»
       avisos: { document: 0, assoliments: [] },   // ms restantes / cola [{ id, t }]
-      sobre: null        // elemento bajo el puntero
+      sobre: null,        // elemento bajo el puntero
+      sobreControl: null  // control tàctil bajo el puntero (modo tàctil)
     };
     var arrastre = null;     // { mover(x, y), fin() }: un deslizador o una pieza de la fotografía
     var mantenidas = {};     // flechas pulsadas (mapa)
 
     function soltarTodo() { alzar(); mantenidas = {}; mantenirEspai(false); }
+
+    // ---- Adaptació mòbil: modo de control i controls a la pantalla ----
+    // El modo es tria una vegada abans de començar (selector sobre la pantalla
+    // principal) i es desa amb els ajustos; després es pot canviar a la
+    // Configuración. En mode «teclado» no hi ha cap canvi de comportament.
+    // En mode «tactil», a la partida (sense cap capa oberta) es mostren aquests
+    // controls dibuixats al canvas: els punteros del navegador ens lleguen
+    // (input.js) i pulsar-los equivale a les tecles A / D / E / Tab.
+    var CONTROLES = [
+      { id: 'izq', x: 28, y: 402, w: 104, h: 104, flecha: -1, accion: 'izq' },
+      { id: 'der', x: 140, y: 402, w: 104, h: 104, flecha: 1, accion: 'der' },
+      { id: 'e', x: 268, y: 414, w: 150, h: 88, texto: 'E', accion: 'e' },
+      { id: 'menu', x: 436, y: 414, w: 150, h: 88, texto: 'Menú', accion: 'menu' }
+    ];
+
+    function modo() { return op.ajustes().modo === 'tactil' ? 'tactil' : 'teclado'; }
+    function esTactil() { return modo() === 'tactil'; }
+
+    // Es mostra quan es juga (cap capa oberta) i el modo és tàctil.
+    function controlsVisible() { return !ui.principal && !capa() && esTactil(); }
+    function elementoControl(x, y) {
+      return CONTROLES.filter(function (e) { return dentro(e, x, y); })[0] || null;
+    }
+    // input.js: a on hi ha un control tàctil, què cal fer. Null si no hi ha cap
+    // (o si els controls no es veuen: aleshores la entrada va a la interfaz).
+    function pulsarControl(x, y) {
+      if (!controlsVisible()) return null;
+      var e = elementoControl(x, y);
+      if (!e) return null;
+      ui.sobreControl = e.id;
+      return e.accion;
+    }
+    // Canviar el modo (des del selector o la fila de Configuración).
+    function cambiarModo(m) {
+      op.ajustes().modo = m;
+      op.guardarAjustes();
+      actualizarControles();
+    }
+    function elegirModo(m) {
+      cambiarModo(m);
+      ui.modo = null;
+      ui.sobre = null;
+      soltarTodo();
+    }
+    // Llegenda dels controls sota el canvas (index.html), segons el modo.
+    function actualizarControles() {
+      if (typeof document === 'undefined') return;
+      var p = document.querySelector('.controls');
+      if (p) p.textContent = textos.controls[modo()];
+    }
+
+    // Selector de modo (capa per sobre de la pantalla principal).
+    function abrirModo() {
+      ui.modo = { foco: 'teclat' };
+      ui.sobre = null;
+      soltarTodo();
+    }
+    function elementosModo() {
+      return [
+        { id: 'teclat', texto: textos.modo.teclat, x: 240, y: 262, w: 230, h: 92, foco: true, al: function () { elegirModo('teclado'); } },
+        { id: 'tactil', texto: textos.modo.tactil, x: 490, y: 262, w: 230, h: 92, foco: true, al: function () { elegirModo('tactil'); } }
+      ];
+    }
+    function teclaModo(d, accion) {
+      var n = DIRECCIONES[accion];
+      if (!n) return false;
+      if (accion === 'arriba' || accion === 'abajo') {
+        d.foco = (d.foco === 'tactil') === (accion === 'abajo') ? 'tactil' : 'teclat';
+      }
+      return true;
+    }
 
     // ---- Pantalla principal ----
 
@@ -847,7 +920,7 @@
       rueda: function (d, x, y, factor) { mapa.ampliar(d.vista, AREA_MAPA, factor, x, y); }
     };
 
-    // Configuración: cuatro volúmenes y los subtítulos.
+    // Configuración: cuatro volúmenes, los subtítulos y el modo de control.
     var VOLUMENES = ['volumen', 'musica', 'efectes', 'veus'];
     function fijarVolumen(id, v) { op.ajustes()[id] = limitar(Math.round(v * 100) / 100, 0, 1); }
     function alternarSubtitulos() { op.ajustes().subtitols = !op.ajustes().subtitols; op.guardarAjustes(); }
@@ -867,18 +940,37 @@
           };
         });
         elems.push({ id: 'subtitols', texto: textos.ajustos.subtitols, x: 506, y: 102, w: 396, h: 80, foco: true, al: alternarSubtitulos });
+        // Adaptació mòbil: fila de «Mod de control» amb dos botons (Teclat / Tàctil).
+        elems.push({
+          id: 'modo', texto: textos.ajustos.modo, x: 506, y: 196, w: 396, h: 80, foco: true,
+          teclat: { x: 546, y: 216, w: 160, h: 40 }, tactil: { x: 722, y: 216, w: 160, h: 40 },
+          alPulsar: function (x, y) {
+            if (!dentro(this.teclat, x, y) && !dentro(this.tactil, x, y)) return;
+            cambiarModo(dentro(this.tactil, x, y) ? 'tactil' : 'teclado');
+            avisar('confirma');
+          }
+        });
         if (ui.carpeta.soloAjustes) elems.push({ id: 'tancar', texto: textos.tanca, x: 772, y: 470, w: 130, h: 32, al: cerrarCarpeta });
         return elems;
       },
       tecla: function (d, accion) {
+        // Enter sobre la fila del mode: interruptor (no té `al`: ho gestiona aquí).
+        if (accion === 'confirmar' && enfocado(ui.carpeta, this.elementos(d)).id === 'modo') {
+          cambiarModo(op.ajustes().modo === 'tactil' ? 'teclado' : 'tactil');
+          return true;
+        }
         var n = DIRECCIONES[accion];
         if (!n) return false;
-        var filas = VOLUMENES.concat('subtitols');
+        var filas = VOLUMENES.concat('subtitols', 'modo');
         var id = enfocado(ui.carpeta, this.elementos(d)).id;
         if (accion === 'arriba' || accion === 'abajo') {
           ui.carpeta.foco = filas[(filas.indexOf(id) + n + filas.length) % filas.length];
         } else if (id === 'subtitols') {
           alternarSubtitulos();
+        } else if (id === 'modo') {   // interruptor de dues posicions
+          if (accion === 'izquierda' || accion === 'derecha' || accion === 'confirmar') {
+            cambiarModo(op.ajustes().modo === 'tactil' ? 'teclado' : 'tactil');
+          }
         } else {   // de 5 en 5, en múltiplos de 5
           var v = op.ajustes()[id] * 20;
           fijarVolumen(id, (n > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) / 20);
@@ -891,6 +983,7 @@
     // ---- Capas: solo recibe entradas la de más arriba ----
 
     var CAPAS = [
+      { hay: function () { return ui.modo; }, elementos: elementosModo, tecla: teclaModo, atras: function () { elegirModo('teclado'); } },
       { hay: function () { return ui.escena; }, elementos: elementosEscena, atras: function () {} },
       { hay: function () { return ui.video; }, elementos: elementosVideo, atras: function () {} },
       { hay: function () { return ui.puesto; }, elementos: elementosPuesto, tecla: teclaPuesto, atras: cerrarPuesto },
@@ -958,7 +1051,14 @@
       if (arrastre) { arrastre.mover(x, y); return true; }
       var e = elementoEn(x, y);
       ui.sobre = e ? e.id : null;
-      if (!e) return false;
+      if (!e) {
+        // Adaptació mòbil: a la partida en mode tàctil, els controls dibuixats
+        // a la pantalla també responguen al puntero (foco visual inclus).
+        var c = esTactil() && controlsVisible() ? elementoControl(x, y) : null;
+        ui.sobreControl = c ? c.id : null;
+        return !!c;
+      }
+      ui.sobreControl = null;
       if (e.foco) capa().hay().foco = e.id;
       return e.apunta ? e.apunta(x, y) : !!(e.al || e.alPulsar) && !e.apagado;
     }
@@ -969,7 +1069,10 @@
       if (e.alPulsar) e.alPulsar(x, y);
       else if (e.al) { avisarConfirma(e); e.al(); }
     }
-    function alzar() { if (arrastre) { arrastre.fin(); arrastre = null; } }
+    function alzar() {
+      if (arrastre) { arrastre.fin(); arrastre = null; }
+      ui.sobreControl = null;
+    }
     function rueda(x, y, factor) {
       var s = capa() && !ui.dialogo && ui.carpeta && secciones[ui.carpeta.seccion];
       if (!s || !s.rueda) return false;
@@ -1038,6 +1141,10 @@
     LPD.eventos.suscribir('gato:acariciat', function () { if (op.guardarPartida) op.guardarPartida(); });
 
     abrirPrincipal();
+    // Adaptació mòbil: si encara no s'ha escollit el modo de control, el selector
+    // s'obre per sobre de la pantalla principal (una vegada; es desa la elecció).
+    if (!op.ajustes().modo) abrirModo();
+    actualizarControles();
 
     return {
       ui: ui, secciones: secciones, estado: op.estado, salas: op.salas, ajustes: op.ajustes,
@@ -1045,6 +1152,8 @@
       abrirPuesto: abrirPuesto, cerrarPuesto: cerrarPuesto, elementosPuesto: elementosPuesto,
       abrirVideo: abrirVideo, tancarVideo: tancarVideo, mantenirEspai: mantenirEspai, elementosVideo: elementosVideo,
       enPartida: function () { return !ui.principal; },
+      modo: modo, esTactil: esTactil, abrirModo: abrirModo, elementosModo: elementosModo,
+      controlsVisible: controlsVisible, pulsarControl: pulsarControl, CONTROLES: CONTROLES,
       accion: accion, soltar: soltar, soltarTodo: soltarTodo, mover: mover, pulsar: pulsar, alzar: alzar, rueda: rueda,
       actualizar: actualizar,
       // Para el dibujo
