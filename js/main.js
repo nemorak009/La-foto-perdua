@@ -65,6 +65,29 @@
   }) : null;
   var input = LPD.input.crear(canvas, interfaz);
 
+  // Adaptació mòbil: el canvas (el joc) s'ajusta al màxim que cab a la
+  // pantalla, mantinguda la relació d'aspecte 960×540. S'reserva lloc per
+  // als controls tàctils (quan el mode tàctil pot mostrar-los) i a la llegenda,
+  // i es tenen en compte els marges segurs (notch / indicador inferior).
+  var MARGES = { horiz: 8, vert: 8 };       // marge al voltant del canvas
+  var RESERVA_CONTROLS = 130;              // espai baix: controls tàctils + llegenda
+  function ajustarCanvas() {
+    var ww = global.innerWidth, wh = global.innerHeight;
+    // Espai disponible: tota la pantalla menos els marges segurs i la
+    // reserva per als controls (que viuen sota el canvas, al flux de pàgina).
+    var maxW = ww - 2 * MARGES.horiz;
+    var maxH = wh - 2 * MARGES.vert - RESERVA_CONTROLS;
+    if (maxW <= 0 || maxH <= 0) return;
+    // Escala que cab en ample i en alçada: el més petit de tots dos.
+    var escala = Math.min(maxW / canvas.width, maxH / canvas.height);
+    if (!(escala > 0) || escala === Infinity) return;
+    canvas.style.width = Math.floor(canvas.width * escala) + 'px';
+    canvas.style.height = Math.floor(canvas.height * escala) + 'px';
+  }
+  global.addEventListener('resize', ajustarCanvas);
+  global.addEventListener('orientationchange', function () { ajustarCanvas(); });
+  ajustarCanvas();   // mida inicial a la carga (quan el DOM ja està llest)
+
   function bucle(tiempo) {
     var dt = ultimoTiempo ? Math.min((tiempo - ultimoTiempo) / 1000, 0.05) : 0;
     ultimoTiempo = tiempo;

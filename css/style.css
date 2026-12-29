@@ -12,6 +12,14 @@ html, body {
   user-select: none;
 }
 
+/* Adaptació mòbil: marges segurs per a telefons amb notch / indicador
+   inferior (amb viewport-fit=cover). El joc i els controls no van sota la
+   barrra del sistema. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+            env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
 main {
   display: flex;
   flex-direction: column;
@@ -24,7 +32,11 @@ main {
 canvas {
   image-rendering: pixelated;
   border: 2px solid #3a3630;
-  max-width: 96vw;
+  /* Adaptació mòbil: el canvas s'ajusta al màxim que cab a la pantalla per
+     main.js (ajustarCanvas). Aquests valors son només la línia de vida si el
+     JS no arriba a executar-se: el canvas no desborda nunca. */
+  max-width: 100vw;
+  max-height: 100vh;
   height: auto;
   /* Els controls tàctils i els arrastres del joc no poden fer desplaçar la pàgina */
   touch-action: none;
