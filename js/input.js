@@ -77,6 +77,13 @@
         held: held, controles: controles,
         ePendiente: function (v) { ePendiente = v; }
       });
+      // Adaptació mòbil: els controls tàctils són botons HTML reals (fora del
+      // canvas, al buit entre el canvas i el bord de la pantalla). Els seus
+      // punteros s'equiparen a les tecles A / D / E / Tab. El teclat no cambia.
+      if (interfaz) escucharBotones(interfaz, {
+        held: held, controles: controles,
+        ePendiente: function (v) { ePendiente = v; }
+      });
 
       return {
         izq: function () { return held.izq; },
@@ -99,43 +106,64 @@
     function cursor(p) { canvas.style.cursor = interfaz.mover(p.x, p.y) ? 'pointer' : 'default'; }
 
     canvas.addEventListener('pointermove', function (ev) { cursor(punto(ev)); });
-    // Adaptació mòbil: en modo tàctil, un toc sobre un control dibuixat a la
-    // pantalla s'equipara a la tecla corresponent (A / D / E / Tab). Si no hi
-    // ha control (o no es veuen: menús, vídeo, etc.), la entrada va a la
-    // interfaz de sempre.
-    function soltarControl(ev) {
-      var accion = st.controles[ev.pointerId];
-      if (!accion) return false;
-      delete st.controles[ev.pointerId];
-      if (accion === 'izq') st.held.izq = false;
-      else if (accion === 'der') st.held.der = false;
-      return true;
-    }
+    // (Adaptació mòbil: els controls tàctils ja no són dibuixats sobre el
+    // canvas; són botons HTML fora d'ell, gestionats per escucharBotones.)
     canvas.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0) return;
       var p = punto(ev);
-      canvas.setPointerCapture(ev.pointerId);   // para seguir arrastrando fuera del canvas
-      if (interfaz.esTactil && interfaz.esTactil()) {
-        var accion = interfaz.pulsarControl ? interfaz.pulsarControl(p.x, p.y) : null;
-        if (accion) {
-          st.controles[ev.pointerId] = accion;
-          if (accion === 'izq') st.held.izq = true;
-          else if (accion === 'der') st.held.der = true;
-          else if (accion === 'e') st.ePendiente(true);
-          else if (accion === 'menu') interfaz.accion('menu', false);
-          return;
-        }
-      }
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* punter sintètic */ }
       interfaz.pulsar(p.x, p.y);
       cursor(p);
     });
-    canvas.addEventListener('pointerup', function (ev) { if (!soltarControl(ev)) interfaz.alzar(); });
-    canvas.addEventListener('pointercancel', function (ev) { if (!soltarControl(ev)) interfaz.alzar(); });
+    canvas.addEventListener('pointerup', function (ev) { interfaz.alzar(); });
+    canvas.addEventListener('pointercancel', function (ev) { interfaz.alzar(); });
     canvas.addEventListener('wheel', function (ev) {
       var p = punto(ev);
       var px = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1);   // líneas o páginas → píxeles
       var factor = Math.pow(1.2, Math.max(-2, Math.min(2, -px / 100)));
       if (interfaz.rueda(p.x, p.y, factor)) ev.preventDefault();
     }, { passive: false });
+  }
+
+  // Adaptació mòbil: controls tàctils com botons HTML reals (fora del canvas,
+  // al buit entre el canvas i el bord de la pantalla — index.html). Un toc
+  // sobre un botó s'equipara a la tecla corresponent (A / D / E / Tab); no
+  // tapen el joc perquè no estan sobre el canvas.
+  function escucharBotones(interfaz, st) {
+    if (typeof document === 'undefined') return;
+    var barra = document.getElementById('controls-tactils');
+    if (!barra) return;
+    var botones = barra.querySelectorAll('.ctl');
+    Array.prototype.forEach.call(botones, function (b) {
+      var id = b.getAttribute('data-control');
+
+      function soltarBoton(ev) {
+        var accion = st.controles[ev.pointerId];
+        if (!accion) return false;
+        delete st.controles[ev.pointerId];
+        if (accion === 'izq') st.held.izq = false;
+        else if (accion === 'der') st.held.der = false;
+        return true;
+      }
+
+      b.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== 0) return;
+        ev.preventDefault();   // el botó no desplaza la página ni hace zoom
+        try { b.setPointerCapture(ev.pointerId); } catch (e) { /* punter sintètic */ }
+        var accion = interfaz.pulsarControl ? interfaz.pulsarControl(id) : null;
+        if (!accion) {
+          // Els controls no es veuen (menú obert, mode teclat, etc.):
+          // no farem res, igual que si no hi hagués botó.
+          return;
+        }
+        st.controles[ev.pointerId] = accion;
+        if (accion === 'izq') st.held.izq = true;
+        else if (accion === 'der') st.held.der = true;
+        else if (accion === 'e') st.ePendiente(true);
+        else if (accion === 'menu') interfaz.accion('menu', false);
+      });
+      b.addEventListener('pointerup', function (ev) { soltarBoton(ev); });
+      b.addEventListener('pointercancel', function (ev) { soltarBoton(ev); });
+    });
   }
 })(typeof window !== 'undefined' ? window : global);

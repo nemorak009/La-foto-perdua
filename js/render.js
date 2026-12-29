@@ -724,10 +724,9 @@
     var tw = ctx.measureText(texto).width;
     var pw = Math.min(tw + 36, W - 40);
     var px = (W - pw) / 2;
-    // Adaptació mòbil: a la partida en mode tàctil, els controls van a la part
-    // de dalt de tot del pantalla; el missatge puja per no tapar-los.
-    var despla = (LPD.renderInterfaz && LPD.renderInterfaz.controlsVisible()) ? 78 : 0;
-    var py = H - 66 - despla;
+    // (Adaptació mòbil: els controls tàctils són botons HTML fora del canvas,
+    // sota el joc; el missatge no necessita cap desplaçament.)
+    var py = H - 66;
     ctx.fillStyle = 'rgba(8, 10, 16, 0.9)';
     ctx.fillRect(px, py, pw, 42);
     ctx.strokeStyle = 'rgba(240, 220, 150, 0.7)';

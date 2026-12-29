@@ -30,6 +30,66 @@ canvas {
   touch-action: none;
 }
 
+/* Adaptació mòbil: controls tàctils reals (mode tàctil) al buit entre el
+   canvas i el bord de la pantalla. NO se dibuixen sobre el joc: així no el
+   tapen. Ocults per defecte; interfaz.js els mostra/amaga segons el modo.
+   Disposició de dues files: «Menú» a la fila de dalt (a la dreta); la fila de
+   baix té el d-pad (◀ ▶) a l'esquerra i el botó «E» a la dreta. */
+.controls-tactils {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.controls-tactils.oberts {
+  display: flex;
+}
+
+.controls-tactils .fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 560px;
+}
+
+/* Fila de dalt: el «Menú» es va a la dreta. */
+.controls-tactils .fila-cima {
+  justify-content: flex-end;
+}
+
+/* D-pad: els dos botons de caminar van junts, a l'esquerra. */
+.controls-tactils .dpad {
+  display: flex;
+  gap: 10px;
+}
+
+.controls-tactils .ctl {
+  min-width: 68px;
+  min-height: 68px;
+  padding: 6px 14px;
+  font-family: monospace;
+  font-size: 20px;
+  font-weight: bold;
+  color: #efe9d8;
+  background: rgba(24, 20, 16, 0.82);
+  border: 2px solid rgba(240, 220, 150, 0.55);
+  border-radius: 8px;
+  /* Els botons s'han de fer servir sense desplaçar la pàgina ni fer zoom */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.controls-tactils .ctl:active,
+.controls-tactils .ctl.foco {
+  border-color: #e6cf97;
+  box-shadow: 0 0 8px rgba(230, 207, 151, 0.5);
+}
+
 .controls {
   margin: 0;
   font-size: 14px;

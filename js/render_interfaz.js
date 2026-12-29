@@ -748,24 +748,9 @@
     centrar(ctx, textos.modo.okey, W / 2, 472);
   }
 
-  // Controls tàctils dibuixats a la pantalla (mode tàctil, a la partida).
-  function controlesTactil(ctx, interfaz) {
-    interfaz.CONTROLES.forEach(function (e) {
-      var sobre = interfaz.ui.sobreControl === e.id;
-      ctx.globalAlpha = 0.8;
-      D.rect(ctx, sobre ? '#e6cf97' : 'rgba(24, 20, 16, 0.82)', e.x, e.y, e.w, e.h);
-      ctx.globalAlpha = 1;
-      borde(ctx, sobre ? FOCO : 'rgba(240, 220, 150, 0.55)', sobre ? 3 : 2, e);
-      if (e.flecha) {
-        var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-        var punta = e.flecha > 0 ? 26 : -26, base = e.flecha > 0 ? -14 : 14;
-        D.poligono(ctx, '#efe9d8', [cx + punta, cy, cx + base, cy - 24, cx + base, cy + 24]);
-      } else {
-        letra(ctx, 19, '#efe9d8', 'bold');
-        centrar(ctx, e.texto, e.x + e.w / 2, e.y + e.h / 2 + 7);
-      }
-    });
-  }
+  // Adaptació mòbil: els controls tàctils NO se dibuixen sobre el canvas.
+  // Són botons HTML reals a la pàgina (index.html, #controls-tactils), al
+  // buit entre el canvas i el bord de la pantalla: no tapen el joc.
 
   // ---- Todo junto, de abajo arriba ----
 
@@ -792,8 +777,8 @@
     if (ui.llums > 0) D.rect(ctx, 'rgba(6, 5, 8, ' + (ui.llums / LPD.interfaz.DUR_LLUMS).toFixed(3) + ')', 0, 0, W, H);
     if (ui.avisos.document > 0 && !ui.lectura) avisoDocumento(ctx, interfaz);
     if (ui.avisos.assoliments.length && ui.avisos.assoliments[0].mostrat && !interfaz.enFinal()) avisoLogro(ctx, ui.avisos.assoliments[0]);
-    // Adaptació mòbil: controls tàctils, el més de dalt de tot (només a la partida).
-    if (interfaz.controlsVisible && interfaz.controlsVisible()) controlesTactil(ctx, interfaz);
+    // Adaptació mòbil: els controls tàctils viuen fora del canvas (botons
+    // HTML); aquí no se dibuixa res sobre el joc.
   }
 
   LPD.renderInterfaz = {

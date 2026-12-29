@@ -81,7 +81,6 @@
       fin: null,         // { foco } mientras se ve «Ja pots tancar aquesta pestanya.»
       avisos: { document: 0, assoliments: [] },   // ms restantes / cola [{ id, t }]
       sobre: null,        // elemento bajo el puntero
-      sobreControl: null  // control tàctil bajo el puntero (modo tàctil)
     };
     var arrastre = null;     // { mover(x, y), fin() }: un deslizador o una pieza de la fotografía
     var mantenidas = {};     // flechas pulsadas (mapa)
@@ -92,14 +91,16 @@
     // El modo es tria una vegada abans de començar (selector sobre la pantalla
     // principal) i es desa amb els ajustos; després es pot canviar a la
     // Configuración. En mode «teclado» no hi ha cap canvi de comportament.
-    // En mode «tactil», a la partida (sense cap capa oberta) es mostren aquests
-    // controls dibuixats al canvas: els punteros del navegador ens lleguen
-    // (input.js) i pulsar-los equivale a les tecles A / D / E / Tab.
+    // En mode «tactil», a la partida (cap capa oberta) es mostren els controls
+    // tàctils com BOTONS HTML reals a la pàgina, al buit entre el canvas i el
+    // bord de la pantalla (index.html, #controls-tactils): NO se dibuixen sobre
+    // el joc i, per tant, no el tapen. input.js ens llegeix els punteros sobre
+    // els botons i els equipara a les tecles A / D / E / Tab.
     var CONTROLES = [
-      { id: 'izq', x: 28, y: 402, w: 104, h: 104, flecha: -1, accion: 'izq' },
-      { id: 'der', x: 140, y: 402, w: 104, h: 104, flecha: 1, accion: 'der' },
-      { id: 'e', x: 268, y: 414, w: 150, h: 88, texto: 'E', accion: 'e' },
-      { id: 'menu', x: 436, y: 414, w: 150, h: 88, texto: 'Menú', accion: 'menu' }
+      { id: 'izq', accion: 'izq', texto: '◀', flecha: -1 },
+      { id: 'der', accion: 'der', texto: '▶', flecha: 1 },
+      { id: 'e', accion: 'e', texto: 'E' },
+      { id: 'menu', accion: 'menu', texto: 'Menú' }
     ];
 
     function modo() { return op.ajustes().modo === 'tactil' ? 'tactil' : 'teclado'; }
@@ -107,23 +108,34 @@
 
     // Es mostra quan es juga (cap capa oberta) i el modo és tàctil.
     function controlsVisible() { return !ui.principal && !capa() && esTactil(); }
-    function elementoControl(x, y) {
-      return CONTROLES.filter(function (e) { return dentro(e, x, y); })[0] || null;
-    }
-    // input.js: a on hi ha un control tàctil, què cal fer. Null si no hi ha cap
-    // (o si els controls no es veuen: aleshores la entrada va a la interfaz).
-    function pulsarControl(x, y) {
+
+    // input.js: què cal fer al prémer el botó tàctil `id`. Null si els controls
+    // no es veuen (aleshores la entrada va a la interfaz de sempre).
+    function pulsarControl(id) {
       if (!controlsVisible()) return null;
-      var e = elementoControl(x, y);
-      if (!e) return null;
-      ui.sobreControl = e.id;
-      return e.accion;
+      var e = CONTROLES.filter(function (c) { return c.id === id; })[0];
+      return e ? e.accion : null;
+    }
+
+    // Sincronitza el contenedor de botons HTML (#controls-tactils) i la llegenda
+    // amb l'estat actual. Els botons viuen fora del canvas: no tapen el joc i
+    // només es veuen durant la partida en mode tàctil.
+    var ultimaVisibilidad = null;
+    function sincronizarControles() {
+      var v = controlsVisible();
+      if (v === ultimaVisibilidad) return;
+      ultimaVisibilidad = v;
+      if (typeof document === 'undefined') return;
+      var barra = document.getElementById('controls-tactils');
+      if (barra) barra.classList.toggle('oberts', v);
+      var p = document.querySelector('.controls');
+      if (p) p.textContent = textos.controls[modo()];
     }
     // Canviar el modo (des del selector o la fila de Configuración).
     function cambiarModo(m) {
       op.ajustes().modo = m;
       op.guardarAjustes();
-      actualizarControles();
+      sincronizarControles();
     }
     function elegirModo(m) {
       cambiarModo(m);
@@ -131,13 +143,6 @@
       ui.sobre = null;
       soltarTodo();
     }
-    // Llegenda dels controls sota el canvas (index.html), segons el modo.
-    function actualizarControles() {
-      if (typeof document === 'undefined') return;
-      var p = document.querySelector('.controls');
-      if (p) p.textContent = textos.controls[modo()];
-    }
-
     // Selector de modo (capa per sobre de la pantalla principal).
     function abrirModo() {
       ui.modo = { foco: 'teclat' };
@@ -1052,13 +1057,10 @@
       var e = elementoEn(x, y);
       ui.sobre = e ? e.id : null;
       if (!e) {
-        // Adaptació mòbil: a la partida en mode tàctil, els controls dibuixats
-        // a la pantalla també responguen al puntero (foco visual inclus).
-        var c = esTactil() && controlsVisible() ? elementoControl(x, y) : null;
-        ui.sobreControl = c ? c.id : null;
-        return !!c;
+        // Adaptació mòbil: els controls tàctils són botons HTML fora del
+        // canvas; el canvas només gestiona la interfaz de sempre.
+        return false;
       }
-      ui.sobreControl = null;
       if (e.foco) capa().hay().foco = e.id;
       return e.apunta ? e.apunta(x, y) : !!(e.al || e.alPulsar) && !e.apagado;
     }
@@ -1071,7 +1073,6 @@
     }
     function alzar() {
       if (arrastre) { arrastre.fin(); arrastre = null; }
-      ui.sobreControl = null;
     }
     function rueda(x, y, factor) {
       var s = capa() && !ui.dialogo && ui.carpeta && secciones[ui.carpeta.seccion];
@@ -1087,6 +1088,9 @@
 
     function actualizar(dt) {
       var ms = dt * 1000;
+      // Adaptació mòbil: els botons tàctils (HTML, fora del canvas) apareixen o
+      // s'amaguen quan canvia la visibilitat (inici/sortida de capa, menú…).
+      sincronizarControles();
       // Chat 8: el audio avanza en tiempo de interfaz (también en pausa);
       // el vídeo solo avanza con su capa abierta. La reproducción durante
       // la exploración se mantiene porque main.js llama siempre a esto.
@@ -1144,7 +1148,7 @@
     // Adaptació mòbil: si encara no s'ha escollit el modo de control, el selector
     // s'obre per sobre de la pantalla principal (una vegada; es desa la elecció).
     if (!op.ajustes().modo) abrirModo();
-    actualizarControles();
+    sincronizarControles();
 
     return {
       ui: ui, secciones: secciones, estado: op.estado, salas: op.salas, ajustes: op.ajustes,
