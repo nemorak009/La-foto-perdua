@@ -33,37 +33,42 @@ canvas {
 /* Adaptació mòbil: controls tàctils reals (mode tàctil) al buit entre el
    canvas i el bord de la pantalla. NO se dibuixen sobre el joc: així no el
    tapen. Ocults per defecte; interfaz.js els mostra/amaga segons el modo.
-   Disposició de dues files: «Menú» a la fila de dalt (a la dreta); la fila de
-   baix té el d-pad (◀ ▶) a l'esquerra i el botó «E» a la dreta. */
+   Disposició d'estil Roblox mòbil: la fila ocupa tota l'amplada; el d-pad
+   (◀ ▶) s'enganxa a l'extrem ESQUERRA del tot (a la part de baix, per no
+   tapar el joc) i la resta («E» i «Menú») s'enganxen a l'extrem DRETE del tot
+   en columna. */
 .controls-tactils {
   display: none;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
   padding: 4px 0;
 }
 
 .controls-tactils.oberts {
-  display: flex;
+  display: block;
 }
 
 .controls-tactils .fila {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-end;            /* tot a la part de baix, com Roblox */
+  justify-content: space-between;   /* esquerra | dreta, sense espai al mig */
   width: 100%;
-  max-width: 560px;
+  max-width: 96vw;
+  margin: 0 auto;
 }
 
-/* Fila de dalt: el «Menú» es va a la dreta. */
-.controls-tactils .fila-cima {
-  justify-content: flex-end;
-}
-
-/* D-pad: els dos botons de caminar van junts, a l'esquerra. */
+/* D-pad: els dos botons de caminar, enganxats a l'extrem esquerre. */
 .controls-tactils .dpad {
   display: flex;
   gap: 10px;
+  flex: 0 0 auto;
+}
+
+/* «E» i «Menú» en columna, enganxats a l'extrem dret. */
+.controls-tactils .dreta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex: 0 0 auto;
 }
 
 .controls-tactils .ctl {

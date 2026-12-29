@@ -13,18 +13,19 @@
          al buit entre el canvas i el bord de la pantalla: NO se dibuixen sobre
          el joc i no el tapen. input.js ens llegeix els punteros sobre els
          botons i els equipara a A / D / E / Tab.
-         Disposició: el «Menú» a la fila de dalt (a la dreta); la fila de
-         baix té el d-pad (◀ ▶) a l'esquerra i el botó «E» a la dreta. -->
+         Disposició d'estil Roblox mòbil: el d-pad (◀ ▶) a l'extrem
+         ESQUERRA del tot, a la part de baix (no tape res); la resta — «E» i
+         «Menú» — a l'extrem DRETE del tot, en columna. -->
     <div id="controls-tactils" class="controls-tactils">
-      <div class="fila fila-cima">
-        <button type="button" class="ctl" data-control="menu">Menú</button>
-      </div>
-      <div class="fila fila-baix">
+      <div class="fila">
         <div class="dpad">
           <button type="button" class="ctl" data-control="izq" aria-label="Caminar a l'esquerra">◀</button>
           <button type="button" class="ctl" data-control="der" aria-label="Caminar a la dreta">▶</button>
         </div>
-        <button type="button" class="ctl" data-control="e">E</button>
+        <div class="dreta">
+          <button type="button" class="ctl" data-control="menu">Menú</button>
+          <button type="button" class="ctl" data-control="e">E</button>
+        </div>
       </div>
     </div>
     <p class="controls">A / D — caminar &nbsp;·&nbsp; E — interactuar &nbsp;·&nbsp; Tab — menú</p>
